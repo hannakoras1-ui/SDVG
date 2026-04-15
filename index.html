@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Year Goals">
+<meta name="theme-color" content="#1a0f00">
+<title>Year Goals</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+root {
+  --bg:       #120a00;
+  --bg2:      #1e1200;
+  --surface:  #2a1a00;
+  --surface2: #352200;
+  --border:   rgba(255,190,100,0.12);
+  --border2:  rgba(255,190,100,0.22);
+  --text:     #fdf0dc;
+  --muted:    rgba(253,240,220,0.45);
+  --muted2:   rgba(253,240,220,0.25);
+  --coral:    #ff6b4a;
+  --gold:     #f5a623;
+  --amber:    #ffbe64;
+  --sage:     #7ec8a0;
+  --blush:    #ff8fa3;
+  --sky:      #7abfff;
+  --p0c:      #ff5252;
+  --p1c:      #ff8c42;
+  --p2c:      #f5c842;
+  --p3c:      #7ec8a0;
+  --p4c:      #7abfff;
+  --r:        14px;
+  --r2:       20px;
+  --safe-b:   env(safe-area-inset-bottom, 0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg)}
+body{font-family:'DM Sans',sans-serif;color:var(--text)}
+
+/* ── SCREENS ── */
+.screen{display:none;position:fixed;inset:0;background:var(--bg);overflow:hidden;flex-direction:column}
+.screen.on{display:flex}
+
+/* ── AUTH ── */
+#s-auth{align-items:center;justify-content:center;padding:32px 28px}
+.auth-logo{font-family:'Playfair Display',serif;font-size:42px;font-weight:700;background:linear-gradient(135deg,var(--amber),var(--coral));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:8px;text-align:center}
+.auth-sub{font-size:13px;color:var(--muted);text-align:center;margin-bottom:40px;line-height:1.5}
+.auth-form{width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px}
+.auth-input{background:var(--surface);border:1px solid var(--border2);border-radius:var(--r);padding:14px 16px;font-family:'DM Sans',sans-serif;font-size:15px;color:var(--text);outline:none;transition:border-color .2s}
+.auth-input:focus{border-color:var(--amber)}
+.auth-input::placeholder{color:var(--muted2)}
+.auth-btn{padding:15px;background:linear-gradient(135deg,var(--coral),var(--gold));border:none;border-radius:var(--r);font-family:'Playfair Display',serif;font-size:16px;color:#fff;cursor:pointer;transition:opacity .2s;font-weight:700}
+.auth-btn:active{opacity:.85}
+.auth-toggle{font-size:13px;color:var(--muted);text-align:center;cursor:pointer;padding:8px}
+.auth-toggle span{color:var(--amber);font-weight:600}
+.auth-err{font-size:12px;color:var(--coral);text-align:center;min-height:16px}
+
+/* ── APP LAYOUT ── */
+#s-app{flex-direction:column}
+.app-header{flex-shrink:0;padding:52px 20px 0}
+.header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}
+.app-name{font-family:'Playfair Display',serif;font-size:13px;color:var(--amber);letter-spacing:.06em}
+.user-btn{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:11px;color:var(--muted);cursor:pointer;display:flex;align-items:center;gap:6px}
+.greeting{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;line-height:1.2;margin-bottom:4px}
+.greeting em{font-style:italic;color:var(--amber)}
+.anthem-row{display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:14px}
+.anthem-text{font-size:12px;color:var(--muted);font-style:italic;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.anthem-edit{font-size:14px;color:var(--muted2)}
+
+/* ── PROGRESS STRIP ── */
+.progress-strip{display:flex;gap:10px;padding:0 20px 12px;flex-shrink:0}
+.ring-box{flex-shrink:0}
+.strip-stats{flex:1;display:flex;flex-direction:column;gap:6px}
+.srow{display:flex;justify-content:space-between;align-items:center}
+.slabel{font-size:11px;color:var(--muted);font-weight:500}
+.sval{font-family:'Playfair Display',serif;font-size:13px;font-weight:700}
+.minibar{height:4px;background:var(--surface2);border-radius:2px;overflow:hidden;margin-top:2px}
+.minibar-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--coral),var(--gold));transition:width .6s ease}
+
+/* ── TABS ── */
+.tabs{display:flex;gap:6px;padding:0 20px 12px;overflow-x:auto;scrollbar-width:none;flex-shrink:0}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex-shrink:0;padding:7px 14px;border-radius:20px;border:1px solid var(--border);font-size:12px;font-weight:600;cursor:pointer;background:transparent;color:var(--muted);transition:all .2s;white-space:nowrap}
+.tab.on{background:linear-gradient(135deg,var(--coral),var(--gold));color:#fff;border-color:transparent}
+
+/* ── SCROLL ── */
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.view{display:none;padding:0 20px;padding-bottom:calc(88px + var(--safe-b))}
+.view.on{display:block}
+
+/* ── FINANCE NOTICE ── */
+.finance-notice{background:rgba(245,166,35,.07);border:1px solid rgba(245,166,35,.2);border-radius:var(--r);padding:11px 14px;margin-bottom:12px;margin-top:4px;font-size:12px;color:var(--gold);line-height:1.5}
+
+/* ── GOAL CARDS ── */
+.goals-list{display:flex;flex-direction:column;gap:10px;padding-top:4px}
+.goal-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:16px;position:relative;overflow:hidden;transition:border-color .15s,transform .1s}
+.goal-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:3px 0 0 3px}
+.goal-card.p0::before{background:var(--p0c)}
+.goal-card.p1::before{background:var(--p1c)}
+.goal-card.p2::before{background:var(--p2c)}
+.goal-card.p3::before{background:var(--p3c)}
+.goal-card.p4::before{background:var(--p4c)}
+.goal-card.dragging{opacity:.3;transform:scale(.97)}
+.goal-card.drag-over{border-color:var(--amber);background:var(--surface2)}
+
+.card-row1{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
+.drag-grip{color:var(--muted2);font-size:16px;padding-top:2px;cursor:grab;flex-shrink:0;touch-action:none}
+.card-info{flex:1;min-width:0}
+.plabel{font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;margin-bottom:2px}
+.p0 .plabel{color:var(--p0c)}.p1 .plabel{color:var(--p1c)}.p2 .plabel{color:var(--p2c)}.p3 .plabel{color:var(--p3c)}.p4 .plabel{color:var(--p4c)}
+.card-title{font-family:'Playfair Display',serif;font-size:15px;font-weight:700;line-height:1.3;word-break:break-word}
+.card-edit-btn{background:transparent;border:none;color:var(--muted2);font-size:16px;cursor:pointer;padding:2px;flex-shrink:0;transition:color .2s}
+.card-edit-btn:active{color:var(--amber)}
+
+/* deadline + habit badges */
+.card-meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.meta-badge{font-size:10px;padding:3px 9px;border-radius:10px;font-weight:600;background:var(--surface2);border:0.5px solid var(--border)}
+.badge-deadline{border-color:rgba(255,107,74,.3);color:var(--coral)}
+.badge-deadline.urgent{border-color:var(--coral);background:rgba(255,107,74,.12)}
+.badge-habit{border-color:rgba(126,200,160,.3);color:var(--sage)}
+.badge-money{border-color:rgba(245,168,35,.3);color:var(--gold)}
+.badge-done{border-color:rgba(126,200,160,.35);color:var(--sage)}
+
+/* progress */
+.prog-row{display:flex;justify-content:space-between;margin-bottom:5px}
+.prog-label{font-size:10px;color:var(--muted);font-weight:500}
+.prog-pct{font-family:'Playfair Display',serif;font-size:11px;font-weight:700}
+.p0 .prog-pct{color:var(--p0c)}.p1 .prog-pct{color:var(--p1c)}.p2 .prog-pct{color:var(--p2c)}.p3 .prog-pct{color:var(--p3c)}.p4 .prog-pct{color:var(--p4c)}
+.prog-track{height:8px;background:var(--surface2);border-radius:4px;overflow:hidden;cursor:pointer;margin-bottom:10px}
+.prog-fill{height:100%;border-radius:4px;transition:width .4s ease}
+.p0 .prog-fill{background:linear-gradient(90deg,#ff5252,#ff8a80)}
+.p1 .prog-fill{background:linear-gradient(90deg,#ff8c42,#ffba80)}
+.p2 .prog-fill{background:linear-gradient(90deg,#f5c842,#ffe082)}
+.p3 .prog-fill{background:linear-gradient(90deg,#7ec8a0,#b2dfce)}
+.p4 .prog-fill{background:linear-gradient(90deg,#7abfff,#b3d9ff)}
+
+/* habit tracker */
+.habit-dots{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+.hdot{width:24px;height:24px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--muted2);transition:all .15s;font-weight:600}
+.hdot.done{border-color:var(--sage);background:rgba(126,200,160,.2);color:var(--sage)}
+.hdot.miss{border-color:rgba(255,82,82,.25);background:rgba(255,82,82,.07);color:rgba(255,82,82,.4)}
+
+/* substeps */
+.substeps{display:flex;flex-direction:column;gap:5px;margin-bottom:8px}
+.substep{display:flex;align-items:center;gap:8px;cursor:pointer}
+.substep-check{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--border2);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.substep-check.done{background:var(--sage);border-color:var(--sage)}
+.substep-check.done::after{content:'✓';font-size:10px;color:#fff;font-weight:700}
+.substep-text{font-size:12px;color:var(--muted);line-height:1.4;flex:1}
+.substep-text.done{text-decoration:line-through;opacity:.5}
+
+/* notes */
+.card-notes{font-size:12px;color:var(--muted);line-height:1.55}
+
+/* ── VISION BOARD ── */
+.vision-header{display:flex;align-items:center;justify-content:space-between;margin:4px 0 12px}
+.vision-title{font-family:'Playfair Display',serif;font-size:16px}
+.vision-add-btn{background:var(--surface);border:1px solid var(--border2);border-radius:20px;padding:6px 14px;font-size:12px;font-weight:600;color:var(--amber);cursor:pointer}
+.vision-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vision-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);overflow:hidden;position:relative;aspect-ratio:1;cursor:pointer}
+.vision-card img{width:100%;height:100%;object-fit:cover;opacity:.8}
+.vision-card-label{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(18,10,0,.9));padding:8px 10px 10px;font-size:11px;font-weight:600;color:var(--text);line-height:1.3}
+.vision-card-del{position:absolute;top:6px;right:6px;background:rgba(18,10,0,.6);border:none;border-radius:50%;width:24px;height:24px;color:var(--muted);cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center}
+.vision-empty{grid-column:1/-1;text-align:center;padding:40px 0;color:var(--muted);font-size:13px;line-height:1.6}
+
+/* ── ROADMAP ── */
+.q-group-title{font-family:'Playfair Display',serif;font-size:13px;color:var(--amber);letter-spacing:.06em;margin:20px 0 10px;text-transform:uppercase}
+.q-group-title:first-child{margin-top:4px}
+.q-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:16px;margin-bottom:10px}
+.q-card-title{font-size:13px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.q-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.q-now .q-dot{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+.q-past .q-dot{background:var(--sage)}
+.q-future .q-dot{background:var(--surface2);border:1px solid var(--border)}
+.q-item{font-size:12px;color:var(--muted);padding:3px 0 3px 16px;position:relative;line-height:1.4}
+.q-item::before{content:'·';position:absolute;left:5px}
+.q-item.focus{color:var(--text);font-weight:600}
+.q-item.focus::before{content:'★';font-size:9px;left:3px;color:var(--gold)}
+.q-item.done{color:var(--sage);text-decoration:line-through;opacity:.7}
+.q-item.done::before{content:'✓';color:var(--sage)}
+.now-pill{font-size:9px;background:linear-gradient(135deg,var(--coral),var(--gold));color:#fff;border-radius:8px;padding:2px 8px;font-weight:700}
+.past-pill{font-size:9px;background:var(--surface2);color:var(--sage);border-radius:8px;padding:2px 8px;font-weight:600;border:1px solid rgba(126,200,160,.3)}
+
+/* ── STATS ── */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;padding-top:4px}
+.scard{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:14px}
+.scard-label{font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.scard-val{font-family:'Playfair Display',serif;font-size:26px;font-weight:700;line-height:1}
+.scard-sub{font-size:11px;color:var(--muted);margin-top:3px}
+.donut-wrap{display:flex;justify-content:center;margin:8px 0}
+
+/* ── PSYCH ── */
+.psych-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:16px;margin-bottom:10px}
+.psych-card:first-child{margin-top:4px}
+.psych-icon{font-size:22px;margin-bottom:8px}
+.psych-title{font-family:'Playfair Display',serif;font-size:14px;margin-bottom:6px;font-weight:700}
+.psych-text{font-size:12px;color:var(--muted);line-height:1.6}
+.psych-text b{color:var(--text);font-weight:600}
+
+/* ── FAB ── */
+.fab{position:fixed;bottom:calc(22px + var(--safe-b));right:22px;width:58px;height:58px;background:linear-gradient(135deg,var(--coral),var(--gold));border-radius:50%;border:none;color:#fff;font-size:28px;cursor:pointer;box-shadow:0 8px 24px rgba(255,107,74,.4);z-index:100;display:flex;align-items:center;justify-content:center;transition:transform .15s}
+.fab:active{transform:scale(.92)}
+
+/* ── MODAL ── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:200;display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.overlay.on{display:flex}
+.modal{background:var(--bg2);border-radius:24px 24px 0 0;border:1px solid var(--border2);border-bottom:none;padding:20px 20px calc(20px + var(--safe-b));width:100%;max-height:92vh;overflow-y:auto}
+.modal-handle{width:36px;height:4px;background:var(--border2);border-radius:2px;margin:0 auto 16px}
+.modal-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.modal-title{font-family:'Playfair Display',serif;font-size:18px;font-weight:700}
+.modal-x{background:transparent;border:none;color:var(--muted);font-size:20px;cursor:pointer;padding:4px}
+.flabel{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:7px}
+.finput{width:100%;background:var(--surface);border:1px solid var(--border2);border-radius:var(--r);padding:13px 14px;font-family:'DM Sans',sans-serif;font-size:14px;color:var(--text);outline:none;margin-bottom:14px;transition:border-color .2s}
+.finput:focus{border-color:var(--amber)}
+.finput::placeholder{color:var(--muted2)}
+textarea.finput{resize:none}
+.ppicker{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.pbtn{padding:7px 12px;border-radius:20px;border:1px solid var(--border);font-size:11px;font-weight:700;cursor:pointer;background:var(--surface2);color:var(--muted);transition:all .15s}
+.pbtn[data-p="0"].on{background:var(--p0c);border-color:var(--p0c);color:#fff}
+.pbtn[data-p="1"].on{background:var(--p1c);border-color:var(--p1c);color:#fff}
+.pbtn[data-p="2"].on{background:var(--p2c);border-color:var(--p2c);color:#222}
+.pbtn[data-p="3"].on{background:var(--p3c);border-color:var(--p3c);color:#222}
+.pbtn[data-p="4"].on{background:var(--p4c);border-color:var(--p4c);color:#222}
+.tag-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tagbtn{padding:6px 14px;border-radius:20px;border:1px solid var(--border);font-size:11px;font-weight:600;cursor:pointer;background:transparent;color:var(--muted);transition:all .15s}
+.tagbtn.on{border-color:var(--gold);color:var(--gold);background:rgba(245,166,35,.08)}
+.tagbtn.on.green{border-color:var(--sage);color:var(--sage);background:rgba(126,200,160,.08)}
+
+/* substep editor */
+.substep-editor{margin-bottom:14px}
+.substep-add-row{display:flex;gap:8px;margin-top:8px}
+.substep-add-row .finput{margin-bottom:0;flex:1}
+.substep-add-btn{background:var(--surface);border:1px solid var(--border2);border-radius:var(--r);padding:13px 14px;color:var(--amber);cursor:pointer;font-size:16px}
+.substep-list{display:flex;flex-direction:column;gap:6px}
+.substep-edit-item{display:flex;align-items:center;gap:8px;background:var(--surface2);border-radius:10px;padding:8px 10px}
+.substep-edit-text{flex:1;font-size:12px;color:var(--muted)}
+.substep-del{background:transparent;border:none;color:var(--muted2);font-size:14px;cursor:pointer}
+
+/* habit period picker */
+.period-pick{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.peridbtn{padding:6px 12px;border-radius:20px;border:1px solid var(--border);font-size:11px;font-weight:600;cursor:pointer;background:transparent;color:var(--muted);transition:all .15s}
+.peridbtn.on{border-color:var(--sage);color:var(--sage);background:rgba(126,200,160,.1)}
+
+.modal-actions{display:flex;gap:10px}
+.mbtn{flex:1;padding:14px;border:none;border-radius:var(--r);font-family:'Playfair Display',serif;font-size:15px;font-weight:700;cursor:pointer;transition:opacity .2s}
+.mbtn-main{background:linear-gradient(135deg,var(--coral),var(--gold));color:#fff}
+.mbtn-del{background:transparent;border:1px solid rgba(255,82,82,.35);color:var(--p0c)}
+.mbtn:active{opacity:.85}
+
+/* anthem modal */
+.anthem-modal-input{font-family:'Playfair Display',serif;font-size:18px;font-style:italic;color:var(--amber)}
+
+/* vision add modal */
+.vision-url-preview{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:var(--r);margin-bottom:12px;display:none;background:var(--surface2)}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:calc(88px + var(--safe-b));left:50%;transform:translateX(-50%) translateY(12px);background:var(--surface);border:1px solid var(--border2);color:var(--text);padding:10px 20px;border-radius:20px;font-size:12px;font-weight:600;opacity:0;transition:all .25s;z-index:400;white-space:nowrap;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ── SETUP NEEDED ── */
+#s-setup{align-items:center;justify-content:center;padding:32px;text-align:center}
+#s-setup h2{font-family:'Playfair Display',serif;font-size:24px;margin-bottom:16px;color:var(--amber)}
+#s-setup p{font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:12px}
+#s-setup code{background:var(--surface);border:1px solid var(--border2);border-radius:6px;padding:2px 7px;font-size:12px;color:var(--gold)}
+</style>
+</head>
+<body>
+
+<!-- SETUP NEEDED (shown when no Supabase keys) -->
+<div class="screen" id="s-setup">
+  <h2>⚙️ Нужна настройка</h2>
+  <p>Открой файл <code>index.html</code> в редакторе и вставь свои ключи Supabase в самый верх скрипта:</p>
+  <p><code>SUPABASE_URL</code> и <code>SUPABASE_ANON_KEY</code></p>
+  <p>Оба ключа найдёшь в Supabase → Settings → API.</p>
+  <p style="margin-top:16px;font-size:12px;color:var(--muted)">Подробная инструкция — в файле <code>SETUP.md</code></p>
+</div>
+
+<!-- AUTH -->
+<div class="screen" id="s-auth">
+  <div class="auth-logo">Year Goals</div>
+  <div class="auth-sub">Твои цели. Твой год.<br>Твоя система.</div>
+  <form class="auth-form" onsubmit="return false">
+    <input class="auth-input" id="auth-email" type="email" placeholder="Email" autocomplete="email">
+    <input class="auth-input" id="auth-pass" type="password" placeholder="Пароль" autocomplete="current-password">
+    <input class="auth-input" id="auth-name" type="text" placeholder="Как тебя зовут?" style="display:none" autocomplete="given-name">
+    <div class="auth-err" id="auth-err"></div>
+    <button class="auth-btn" id="auth-submit-btn" onclick="authSubmit()">Войти</button>
+    <div class="auth-toggle" id="auth-toggle-link" onclick="toggleAuthMode()">Нет аккаунта? <span>Зарегистрироваться</span></div>
+  </form>
+</div>
+
+<!-- APP -->
+<div class="screen" id="s-app">
+  <div class="app-header">
+    <div class="header-top">
+      <span class="app-name">Year Goals ✦</span>
+      <button class="user-btn" id="user-btn" onclick="showUserMenu()">
+        <span id="user-initials">??</span>
+        <span>↓</span>
+      </button>
+    </div>
+    <div class="greeting" id="greeting">Привет, <em>...</em></div>
+    <div class="anthem-row" onclick="openAnthemModal()">
+      <span>✦</span>
+      <span class="anthem-text" id="anthem-display">Нажми чтобы добавить гимн года...</span>
+      <span class="anthem-edit">✏</span>
+    </div>
+  </div>
+
+  <div class="progress-strip">
+    <div class="ring-box">
+      <svg width="74" height="74" viewBox="0 0 80 80">
+        <circle cx="40" cy="40" r="30" fill="none" stroke="#352200" stroke-width="8"/>
+        <circle id="ring-arc" cx="40" cy="40" r="30" fill="none" stroke="url(#rg)" stroke-width="8"
+          stroke-linecap="round" stroke-dasharray="188.5" stroke-dashoffset="188.5"
+          transform="rotate(-90 40 40)" style="transition:stroke-dashoffset .8s ease"/>
+        <defs>
+          <linearGradient id="rg" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#ff6b4a"/>
+            <stop offset="100%" stop-color="#f5a623"/>
+          </linearGradient>
+        </defs>
+        <text x="40" y="37" text-anchor="middle" fill="#fdf0dc" font-size="12" font-weight="700" font-family="Playfair Display,serif" id="ring-pct">0%</text>
+        <text x="40" y="50" text-anchor="middle" fill="rgba(253,240,220,.4)" font-size="8" font-family="DM Sans,sans-serif">готово</text>
+      </svg>
+    </div>
+    <div class="strip-stats">
+      <div class="srow"><span class="slabel">До конца апреля</span><span class="sval" id="days-left" style="color:var(--amber)">—</span></div>
+      <div>
+        <div class="srow"><span class="slabel">Целей</span><span class="sval" id="total-goals">0</span></div>
+        <div class="minibar"><div class="minibar-fill" id="avg-bar" style="width:0%"></div></div>
+      </div>
+      <div class="srow"><span class="slabel">💰 ждут бюджета</span><span class="sval" id="money-count" style="color:var(--gold)">0</span></div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab on" onclick="switchTab('goals',this)">Цели</button>
+    <button class="tab" onclick="switchTab('vision',this)">Визуализация</button>
+    <button class="tab" onclick="switchTab('roadmap',this)">Роадмап</button>
+    <button class="tab" onclick="switchTab('stats',this)">Прогресс</button>
+    <button class="tab" onclick="switchTab('psych',this)">Психология</button>
+  </div>
+
+  <div class="scroll">
+    <!-- GOALS -->
+    <div class="view on" id="v-goals">
+      <div class="finance-notice"><strong>💰 Финансовый контекст:</strong> часть целей помечена тегом «нужен бюджет» — они заморожены до появления средств. Фокус сначала на остальных.</div>
+      <div class="goals-list" id="goals-list"></div>
+    </div>
+
+    <!-- VISION BOARD -->
+    <div class="view" id="v-vision">
+      <div class="vision-header">
+        <span class="vision-title">Доска визуализации</span>
+        <button class="vision-add-btn" onclick="openVisionModal()">+ Добавить</button>
+      </div>
+      <div class="vision-grid" id="vision-grid"></div>
+    </div>
+
+    <!-- ROADMAP -->
+    <div class="view" id="v-roadmap">
+      <div class="q-group-title">Q1 · Январь–Март</div>
+      <div class="q-card q-past">
+        <div class="q-card-title"><div class="q-dot"></div>Фундамент <span class="past-pill">завершён</span></div>
+        <div class="q-item done">Первый квартал года позади</div>
+        <div class="q-item done">Начало нового места работы</div>
+        <div class="q-item done">Формирование планов на год</div>
+      </div>
+      <div class="q-group-title">Q2 · Апрель–Июнь · сейчас</div>
+      <div class="q-card q-now">
+        <div class="q-card-title"><div class="q-dot"></div>Апрель–Июнь <span class="now-pill">ТЫ ЗДЕСЬ</span></div>
+        <div class="q-item focus">Закрепиться на новой работе</div>
+        <div class="q-item focus">Рабочие ритуалы и структура</div>
+        <div class="q-item focus">Спорт — якорь недели</div>
+        <div class="q-item focus">Школа для Бори — дедлайн</div>
+        <div class="q-item">Блог: первые посты</div>
+        <div class="q-item">AI-проект: только идеи</div>
+      </div>
+      <div class="q-group-title">Q3 · Июль–Сентябрь</div>
+      <div class="q-card q-future">
+        <div class="q-card-title"><div class="q-dot"></div>После испытательного</div>
+        <div class="q-item focus">Испытательный закрыт ✓</div>
+        <div class="q-item focus">Запуск AI-проекта</div>
+        <div class="q-item focus">MVP + презентация</div>
+        <div class="q-item">Боря: лагерь</div>
+        <div class="q-item">Китай с семьёй</div>
+        <div class="q-item">Блог: 5K</div>
+      </div>
+      <div class="q-group-title">Q4 · Октябрь–Декабрь</div>
+      <div class="q-card q-future">
+        <div class="q-card-title"><div class="q-dot"></div>Финиш года</div>
+        <div class="q-item focus">Доход 96K€ — итог</div>
+        <div class="q-item focus">Накопления — чекпоинт</div>
+        <div class="q-item">Визы для родителей</div>
+        <div class="q-item">Новый год в снегу 🎄</div>
+        <div class="q-item">Блог: 10–15K</div>
+        <div class="q-item">Ретроспектива → план 2027</div>
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="view" id="v-stats">
+      <div class="stats-grid" id="stats-grid"></div>
+      <div class="donut-wrap"><svg width="180" height="180" viewBox="0 0 200 200" id="donut"></svg></div>
+      <div id="donut-legend" style="display:flex;flex-direction:column;gap:8px;margin-top:4px"></div>
+    </div>
+
+    <!-- PSYCH -->
+    <div class="view" id="v-psych">
+      <div class="psych-card"><div class="psych-icon">⚡</div><div class="psych-title">СДВГ — другой двигатель</div><div class="psych-text">Нейротипичные работают через силу воли. При СДВГ работает <b>интерес, новизна, дедлайн и смысл</b>. Это другая архитектура — не слабость. Строй систему под свой мозг.</div></div>
+      <div class="psych-card"><div class="psych-icon">🎯</div><div class="psych-title">Один фокус — один период</div><div class="psych-text">Апрель–июнь: <b>только работа</b> как П0. Всё остальное — поддержание. После испытательного разворачиваем остальное.</div></div>
+      <div class="psych-card"><div class="psych-icon">🏗️</div><div class="psych-title">Система важнее воли</div><div class="psych-text"><b>Внешняя структура заменяет дисциплину</b>. Якорные ритуалы. Жёсткие временные блоки. Записывать всё сразу. Короткий список на сегодня.</div></div>
+      <div class="psych-card"><div class="psych-icon">💊</div><div class="psych-title">Спорт — медицина</div><div class="psych-text">Кардио и силовые <b>повышают дофамин и норадреналин</b> — те самые которых не хватает. Это лечение, не эстетика. Психиатр — особенно в переходные периоды.</div></div>
+      <div class="psych-card"><div class="psych-icon">💸</div><div class="psych-title">Финансы + СДВГ</div><div class="psych-text"><b>Автосписание на накопления в день зарплаты</b> — до того как деньги «видны». Покупки привязать к достижениям, не к настроению.</div></div>
+      <div class="psych-card"><div class="psych-icon">🌊</div><div class="psych-title">Большой список — суперсила</div><div class="psych-text">При СДВГ генерация идей гиперактивна. Ты видишь возможности там где другие нет. <b>Проблема не в количестве, а в попытке делать всё одновременно.</b></div></div>
+    </div>
+  </div>
+</div>
+
+<button class="fab" id="fab" onclick="openGoalModal()" style="display:none">+</button>
+
+<!-- GOAL MODAL -->
+<div class="overlay" id="goal-overlay" onclick="closeGoalModal(event)">
+  <div class="modal" id="goal-modal">
+    <div class="modal-handle"></div>
+    <div class="modal-hdr">
+      <div class="modal-title" id="gm-title">Новая цель</div>
+      <button class="modal-x" onclick="closeGoalModal()">✕</button>
+    </div>
+    <div class="flabel">Название</div>
+    <input class="finput" id="gm-name" placeholder="Название цели...">
+    <div class="flabel">Заметка</div>
+    <textarea class="finput" id="gm-notes" rows="2" placeholder="Заметка..."></textarea>
+    <div class="flabel">Приоритет</div>
+    <div class="ppicker">
+      <button class="pbtn" data-p="0" onclick="pickP(0)">П0 Основа</button>
+      <button class="pbtn" data-p="1" onclick="pickP(1)">П1 Критично</button>
+      <button class="pbtn" data-p="2" onclick="pickP(2)">П2 Важно</button>
+      <button class="pbtn" data-p="3" onclick="pickP(3)">П3 Желательно</button>
+      <button class="pbtn" data-p="4" onclick="pickP(4)">П4 Бонус</button>
+    </div>
+    <div class="flabel">Дедлайн</div>
+    <input class="finput" id="gm-deadline" type="date" style="color-scheme:dark">
+    <div class="flabel">Теги</div>
+    <div class="tag-row">
+      <button class="tagbtn" id="tm-money" onclick="toggleMTag('money')">💰 нужен бюджет</button>
+      <button class="tagbtn green" id="tm-done" onclick="toggleMTag('done')">✓ выполнено</button>
+      <button class="tagbtn" id="tm-habit" onclick="toggleMTag('habit')">🔁 привычка</button>
+    </div>
+    <div id="habit-section" style="display:none">
+      <div class="flabel">Периодичность привычки</div>
+      <div class="period-pick">
+        <button class="peridbtn" data-freq="daily" onclick="pickFreq('daily')">Ежедневно</button>
+        <button class="peridbtn" data-freq="3pw" onclick="pickFreq('3pw')">3× в нед</button>
+        <button class="peridbtn" data-freq="2pw" onclick="pickFreq('2pw')">2× в нед</button>
+        <button class="peridbtn" data-freq="weekly" onclick="pickFreq('weekly')">Еженедельно</button>
+      </div>
+    </div>
+    <div class="flabel">Подшаги</div>
+    <div class="substep-editor">
+      <div class="substep-list" id="gm-substep-list"></div>
+      <div class="substep-add-row">
+        <input class="finput" id="gm-substep-input" placeholder="Добавить шаг..." onkeydown="if(event.key==='Enter'){addSubstepFromInput();event.preventDefault()}">
+        <button class="substep-add-btn" onclick="addSubstepFromInput()">+</button>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="mbtn mbtn-main" id="gm-save" onclick="saveGoal()">Добавить</button>
+      <button class="mbtn mbtn-del" id="gm-del" onclick="deleteGoal()" style="display:none">Удалить</button>
+    </div>
+  </div>
+</div>
+
+<!-- ANTHEM MODAL -->
+<div class="overlay" id="anthem-overlay" onclick="closeAnthemModal(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-hdr">
+      <div class="modal-title">Гимн года</div>
+      <button class="modal-x" onclick="closeAnthemModal()">✕</button>
+    </div>
+    <div class="flabel">Фраза которая ведёт тебя в 2026</div>
+    <input class="finput anthem-modal-input" id="anthem-input" placeholder="Например: я строю, а не жду...">
+    <button class="mbtn mbtn-main" style="width:100%" onclick="saveAnthem()">Сохранить</button>
+  </div>
+</div>
+
+<!-- VISION MODAL -->
+<div class="overlay" id="vision-overlay" onclick="closeVisionModal(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-hdr">
+      <div class="modal-title">Добавить образ</div>
+      <button class="modal-x" onclick="closeVisionModal()">✕</button>
+    </div>
+    <div class="flabel">Ссылка на изображение</div>
+    <input class="finput" id="vi-url" placeholder="https://..." oninput="previewVision()">
+    <img id="vi-preview" class="vision-url-preview">
+    <div class="flabel">Подпись</div>
+    <input class="finput" id="vi-label" placeholder="Что это для тебя?">
+    <button class="mbtn mbtn-main" style="width:100%" onclick="saveVisionCard()">Добавить</button>
+  </div>
+</div>
+
+<!-- USER MENU -->
+<div class="overlay" id="user-overlay" onclick="closeUserMenu(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-hdr">
+      <div class="modal-title" id="um-name">Профиль</div>
+      <button class="modal-x" onclick="closeUserMenu()">✕</button>
+    </div>
+    <button class="mbtn mbtn-del" style="width:100%" onclick="signOut()">Выйти из аккаунта</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─────────────────────────────────────────
+//  CONFIG — REPLACE THESE
+// ─────────────────────────────────────────
+const SUPABASE_URL  = https://vjhyhetetyzjeteaxoue.supabase.co;
+const SUPABASE_ANON = sb_publishable_MXpODbb8dw_kmdkxNzCDYg_UixRGpDb;
+// ─────────────────────────────────────────
+
+const PNAMES  = ['П0 · Основа','П1 · Критично','П2 · Важно','П3 · Желательно','П4 · Бонус'];
+const PCOLORS = ['#ff5252','#ff8c42','#f5c842','#7ec8a0','#7abfff'];
+const DEFAULT_GOALS = [
+  {title:'Пройти испытательный срок',notes:'Ритуалы, союзник, спросить что = успех через 90 дней.',p:0,progress:5,tags:[],deadline:'2026-07-15',habit:false,freq:null,substeps:[{t:'Изучить команду и культуру',done:false},{t:'Создать рабочий ритуал начала дня',done:false},{t:'Найти союзника внутри',done:false},{t:'Спросить что = успех за 90 дней',done:false}],habit_log:{}},
+  {title:'Здоровье, энергия и СДВГ',notes:'Спорт — часть лечения. Психиатр регулярно.',p:0,progress:30,tags:[],deadline:null,habit:true,freq:'3pw',substeps:[],habit_log:{}},
+  {title:'Боря: школа + лагерь',notes:'Заявки в школы — срочно! Лагерь в Беларуси.',p:1,progress:20,tags:[],deadline:'2026-05-01',habit:false,freq:null,substeps:[{t:'Short-list 3-5 школ',done:false},{t:'Подать заявки',done:false},{t:'Забронировать лагерь',done:false}],habit_log:{}},
+  {title:'Финансы: доход 96K€/год',notes:'8K€/мес нетто. Автосписание на накопления.',p:1,progress:40,tags:['money'],deadline:null,habit:false,freq:null,substeps:[{t:'Рассчитать gap до 8K€/мес',done:false},{t:'Настроить автосписание',done:false}],habit_log:{}},
+  {title:'Накопления на квартиру',notes:'Первоначальный взнос 120K€.',p:1,progress:10,tags:['money'],deadline:null,habit:false,freq:null,substeps:[],habit_log:{}},
+  {title:'AI Agency или Startup',notes:'Выбрать одно после испытательного. MVP май-июнь.',p:2,progress:5,tags:[],deadline:'2026-06-30',habit:false,freq:null,substeps:[{t:'Выбрать Agency vs Startup',done:false},{t:'Написать 1-page план',done:false},{t:'Создать MVP',done:false},{t:'Презентовать',done:false}],habit_log:{}},
+  {title:'Испанский C1',notes:'30-40 мин/день. Разговорный клуб в Мадриде.',p:2,progress:35,tags:[],deadline:null,habit:true,freq:'daily',substeps:[],habit_log:{}},
+  {title:'Окружение и нетворкинг',notes:'Joma, Startup Girls, падель. 1 ивент / 2 нед.',p:2,progress:25,tags:[],deadline:null,habit:true,freq:'2pw',substeps:[],habit_log:{}},
+  {title:'Инстаграм/ютуб 50K',notes:'Цель 2026: 10-15K. Ниша: AI + карьера + Мадрид.',p:3,progress:2,tags:[],deadline:'2026-12-31',habit:true,freq:'3pw',substeps:[{t:'Определить нишу и голос',done:false},{t:'Первые 10 постов',done:false},{t:'Первые 1K подписчиков',done:false}],habit_log:{}},
+  {title:'Путешествия: Португалия, Китай',notes:'3-4 поездки реалистично.',p:3,progress:10,tags:['money'],deadline:null,habit:false,freq:null,substeps:[],habit_log:{}},
+  {title:'Украинский C1',notes:'Поддержание через живое общение.',p:3,progress:40,tags:[],deadline:null,habit:true,freq:'daily',substeps:[],habit_log:{}},
+  {title:'Люксовая сумка + бизнес-класс',notes:'После испытательного. Привязать к достижениям.',p:4,progress:0,tags:['money'],deadline:null,habit:false,freq:null,substeps:[],habit_log:{}},
+];
+
+let sb = null, user = null;
+let goals = [], visionCards = [], anthem = '', editingId = null;
+let selP = 1, mTagMoney = false, mTagDone = false, mTagHabit = false, selFreq = 'daily';
+let editSubsteps = [];
+let dragSrc = null, touchDragEl = null, touchClone = null, touchOffX = 0, touchOffY = 0;
+
+// ── INIT ──
+window.addEventListener('DOMContentLoaded', async () => {
+  if (SUPABASE_URL === 'YOUR_SUPABASE_URL') {
+    show('s-setup'); return;
+  }
+  try {
+    sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+    const { data: { session } } = await sb.auth.getSession();
+    if (session) { user = session.user; await enterApp(); }
+    else show('s-auth');
+  } catch(e) { show('s-setup'); }
+});
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+}
+
+// ── AUTH ──
+let authMode = 'login';
+function toggleAuthMode() {
+  authMode = authMode === 'login' ? 'signup' : 'login';
+  document.getElementById('auth-name').style.display = authMode === 'signup' ? '' : 'none';
+  document.getElementById('auth-submit-btn').textContent = authMode === 'login' ? 'Войти' : 'Зарегистрироваться';
+  document.getElementById('auth-toggle-link').innerHTML = authMode === 'login'
+    ? 'Нет аккаунта? <span>Зарегистрироваться</span>'
+    : 'Уже есть аккаунт? <span>Войти</span>';
+  document.getElementById('auth-err').textContent = '';
+}
+async function authSubmit() {
+  const email = document.getElementById('auth-email').value.trim();
+  const pass  = document.getElementById('auth-pass').value;
+  const name  = document.getElementById('auth-name').value.trim();
+  document.getElementById('auth-err').textContent = '';
+  if (!email || !pass) { document.getElementById('auth-err').textContent = 'Заполни все поля'; return; }
+  try {
+    if (authMode === 'login') {
+      const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+      if (error) throw error;
+      user = data.user;
+    } else {
+      if (!name) { document.getElementById('auth-err').textContent = 'Введи своё имя'; return; }
+      const { data, error } = await sb.auth.signUp({ email, password: pass, options: { data: { name } } });
+      if (error) throw error;
+      user = data.user;
+    }
+    await enterApp();
+  } catch(e) {
+    document.getElementById('auth-err').textContent = e.message || 'Ошибка входа';
+  }
+}
+async function signOut() {
+  await sb.auth.signOut();
+  user = null; goals = []; visionCards = []; anthem = '';
+  closeUserMenu(); show('s-auth');
+}
+
+// ── ENTER APP ──
+async function enterApp() {
+  show('s-app');
+  document.getElementById('fab').style.display = 'flex';
+  const name = user.user_metadata?.name || user.email.split('@')[0];
+  document.getElementById('greeting').innerHTML = `Привет, <em>${name}</em>`;
+  document.getElementById('user-initials').textContent = name.slice(0,2).toUpperCase();
+  document.getElementById('um-name').textContent = name;
+  await loadData();
+  render();
+  updateDays();
+}
+
+// ── DATA ──
+async function loadData() {
+  // Load from localStorage first (fast)
+  try {
+    const cached = localStorage.getItem('goals_cache_'+user.id);
+    if (cached) { const d = JSON.parse(cached); goals = d.goals||[]; visionCards = d.vision||[]; anthem = d.anthem||''; }
+  } catch(e){}
+  // Then try Supabase
+  try {
+    const { data, error } = await sb.from('user_data').select('*').eq('user_id', user.id).single();
+    if (!error && data) {
+      goals = data.goals || [];
+      visionCards = data.vision_cards || [];
+      anthem = data.anthem || '';
+      saveLocal();
+      render();
+    } else if (error && error.code === 'PGRST116') {
+      // No data yet — seed defaults
+      goals = DEFAULT_GOALS.map((g,i) => ({...g, id: Date.now()+i}));
+      visionCards = [];
+      anthem = '';
+      await persistData();
+    }
+  } catch(e) {
+    // Offline — use local cache or defaults
+    if (!goals.length) {
+      goals = DEFAULT_GOALS.map((g,i) => ({...g, id: Date.now()+i}));
+    }
+  }
+}
+
+async function persistData() {
+  saveLocal();
+  try {
+    await sb.from('user_data').upsert({
+      user_id: user.id,
+      goals,
+      vision_cards: visionCards,
+      anthem,
+      updated_at: new Date().toISOString()
+    }, { onConflict: 'user_id' });
+  } catch(e){}
+}
+function saveLocal() {
+  try { localStorage.setItem('goals_cache_'+user.id, JSON.stringify({goals, vision: visionCards, anthem})); } catch(e){}
+}
+
+// ── RENDER ──
+function render() {
+  renderGoals(); renderVision(); renderStats(); renderAnthem();
+}
+
+function renderAnthem() {
+  const el = document.getElementById('anthem-display');
+  el.textContent = anthem || 'Нажми чтобы добавить гимн года...';
+  el.style.color = anthem ? 'var(--amber)' : 'var(--muted)';
+}
+
+function renderGoals() {
+  const list = document.getElementById('goals-list');
+  list.innerHTML = '';
+  goals.forEach(g => {
+    const hasMoney = (g.tags||[]).includes('money');
+    const isDone   = (g.tags||[]).includes('done') || g.progress === 100;
+    const isHabit  = g.habit;
+    const div = document.createElement('div');
+    div.className = `goal-card p${g.p}`;
+    div.dataset.id = g.id;
+
+    // deadline badge
+    let deadlineBadge = '';
+    if (g.deadline) {
+      const dDate = new Date(g.deadline);
+      const now = new Date();
+      const diffDays = Math.ceil((dDate - now) / 86400000);
+      const dStr = dDate.toLocaleDateString('ru', {day:'numeric',month:'short'});
+      const urgent = diffDays >= 0 && diffDays <= 14;
+      const overdue = diffDays < 0;
+      deadlineBadge = `<span class="meta-badge badge-deadline${urgent||overdue?' urgent':''}">
+        ${overdue ? '⚠ просрочен' : '📅 ' + dStr + (diffDays <= 30 ? ' · ' + diffDays + ' дн' : '')}
+      </span>`;
+    }
+    const habitBadge = isHabit ? `<span class="meta-badge badge-habit">🔁 ${freqLabel(g.freq)}</span>` : '';
+    const moneyBadge = hasMoney ? `<span class="meta-badge badge-money">💰 бюджет</span>` : '';
+    const doneBadge  = isDone   ? `<span class="meta-badge badge-done">✓ выполнено</span>` : '';
+    const metaHtml   = (deadlineBadge||habitBadge||moneyBadge||doneBadge)
+      ? `<div class="card-meta">${deadlineBadge}${habitBadge}${moneyBadge}${doneBadge}</div>` : '';
+
+    // substeps
+    let substepsHtml = '';
+    if ((g.substeps||[]).length) {
+      const items = g.substeps.map((s,i) =>
+        `<div class="substep" onclick="toggleSubstep(${g.id},${i})">
+          <div class="substep-check ${s.done?'done':''}"></div>
+          <span class="substep-text ${s.done?'done':''}">${esc(s.t)}</span>
+        </div>`).join('');
+      substepsHtml = `<div class="substeps">${items}</div>`;
+    }
+
+    // habit dots (last 7 days or period slots)
+    let habitHtml = '';
+    if (isHabit) {
+      const dots = buildHabitDots(g);
+      habitHtml = `<div class="habit-dots">${dots}</div>`;
+    }
+
+    div.innerHTML = `
+      <div class="card-row1">
+        <span class="drag-grip">⠿</span>
+        <div class="card-info">
+          <div class="plabel">${PNAMES[g.p]}</div>
+          <div class="card-title">${esc(g.title)}</div>
+        </div>
+        <button class="card-edit-btn" onclick="openEditGoal(${g.id})">✏️</button>
+      </div>
+      ${metaHtml}
+      <div class="prog-row"><span class="prog-label">Прогресс — тапни</span><span class="prog-pct" id="pp-${g.id}">${g.progress}%</span></div>
+      <div class="prog-track" onclick="tapProgress(${g.id},event)"><div class="prog-fill" id="pf-${g.id}" style="width:${g.progress}%"></div></div>
+      ${habitHtml}
+      ${substepsHtml}
+      ${g.notes ? `<div class="card-notes">${esc(g.notes)}</div>` : ''}
+    `;
+
+    // drag
+    div.draggable = true;
+    div.addEventListener('dragstart', onDragStart);
+    div.addEventListener('dragover',  onDragOver);
+    div.addEventListener('dragend',   onDragEnd);
+    div.addEventListener('drop',      onDrop);
+    div.querySelector('.drag-grip').addEventListener('touchstart', e => startTouch(e, div), {passive:false});
+    list.appendChild(div);
+  });
+}
+
+function freqLabel(f) {
+  return {daily:'ежедневно','3pw':'3×/нед','2pw':'2×/нед',weekly:'еженед.'}[f] || f || '';
+}
+
+function buildHabitDots(g) {
+  const log = g.habit_log || {};
+  const today = new Date();
+  let html = '';
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(today); d.setDate(d.getDate() - i);
+    const key = d.toISOString().slice(0,10);
+    const label = d.toLocaleDateString('ru',{weekday:'narrow'});
+    const state = log[key];
+    html += `<div class="hdot ${state==='done'?'done':state==='miss'?'miss':''}" onclick="toggleHabitDot(${g.id},'${key}')" title="${key}">${label}</div>`;
+  }
+  return html;
+}
+
+function renderVision() {
+  const grid = document.getElementById('vision-grid');
+  grid.innerHTML = '';
+  if (!visionCards.length) {
+    grid.innerHTML = `<div class="vision-empty">Добавь образы своего будущего —<br>места, вещи, ощущения, люди.</div>`;
+    return;
+  }
+  visionCards.forEach((c,i) => {
+    const div = document.createElement('div');
+    div.className = 'vision-card';
+    div.innerHTML = `
+      <img src="${esc(c.url)}" alt="${esc(c.label)}" onerror="this.style.display='none'">
+      ${c.label ? `<div class="vision-card-label">${esc(c.label)}</div>` : ''}
+      <button class="vision-card-del" onclick="deleteVisionCard(${i});event.stopPropagation()">✕</button>
+    `;
+    grid.appendChild(div);
+  });
+}
+
+function renderStats() {
+  const total  = goals.length;
+  const done   = goals.filter(g => (g.tags||[]).includes('done') || g.progress===100).length;
+  const money  = goals.filter(g => (g.tags||[]).includes('money')).length;
+  const avg    = total ? Math.round(goals.reduce((s,g) => s+g.progress,0)/total) : 0;
+  document.getElementById('total-goals').textContent = total;
+  document.getElementById('money-count').textContent = money;
+  document.getElementById('avg-bar').style.width = avg+'%';
+  document.getElementById('ring-arc').style.strokeDashoffset = 188.5 - (188.5*avg/100);
+  document.getElementById('ring-pct').textContent = avg+'%';
+  document.getElementById('stats-grid').innerHTML = `
+    <div class="scard"><div class="scard-label">Всего целей</div><div class="scard-val" style="color:var(--amber)">${total}</div><div class="scard-sub">в трекере</div></div>
+    <div class="scard"><div class="scard-label">Выполнено</div><div class="scard-val" style="color:var(--sage)">${done}</div><div class="scard-sub">из ${total}</div></div>
+    <div class="scard"><div class="scard-label">Средний прогресс</div><div class="scard-val" style="color:var(--p2c)">${avg}%</div><div class="scard-sub">по всем целям</div></div>
+    <div class="scard"><div class="scard-label">Ждут бюджета</div><div class="scard-val" style="color:var(--gold)">${money}</div><div class="scard-sub">заморожены</div></div>
+  `;
+  // donut
+  const counts = [0,1,2,3,4].map(p => goals.filter(g=>g.p===p).length);
+  let paths = '', ang = -Math.PI/2;
+  counts.forEach((c,i) => {
+    if (!c || !total) return;
+    const a = (c/total)*2*Math.PI;
+    const x1=100+70*Math.cos(ang), y1=100+70*Math.sin(ang); ang+=a;
+    const x2=100+70*Math.cos(ang), y2=100+70*Math.sin(ang);
+    paths += `<path d="M${x1} ${y1} A 70 70 0 ${a>Math.PI?1:0} 1 ${x2} ${y2}" fill="none" stroke="${PCOLORS[i]}" stroke-width="22" stroke-linecap="butt"/>`;
+  });
+  document.getElementById('donut').innerHTML = `
+    <circle cx="100" cy="100" r="70" fill="none" stroke="#352200" stroke-width="22"/>
+    ${paths}
+    <text x="100" y="95" text-anchor="middle" fill="#fdf0dc" font-size="11" font-weight="700" font-family="Playfair Display,serif">Приоритеты</text>
+    <text x="100" y="112" text-anchor="middle" fill="rgba(253,240,220,.45)" font-size="9" font-family="DM Sans,sans-serif">по целям</text>
+  `;
+  document.getElementById('donut-legend').innerHTML = counts.map((c,i)=>c
+    ? `<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)"><div style="width:10px;height:10px;border-radius:50%;background:${PCOLORS[i]};flex-shrink:0"></div>${PNAMES[i]}: <b style="color:var(--text)">${c}</b></div>`
+    : '').join('');
+}
+
+function updateDays() {
+  const now = new Date();
+  const end = new Date(now.getFullYear(), 3, 30);
+  const d = Math.max(0, Math.ceil((end-now)/86400000));
+  document.getElementById('days-left').textContent = d + ' дн';
+}
+
+// ── INTERACTIONS ──
+function tapProgress(id, e) {
+  const g = goals.find(x=>x.id===id); if (!g) return;
+  const rect = e.currentTarget.getBoundingClientRect();
+  const pct = Math.round(Math.max(0,Math.min(100,((e.clientX-rect.left)/rect.width)*100)));
+  g.progress = pct;
+  document.getElementById('pf-'+id).style.width = pct+'%';
+  document.getElementById('pp-'+id).textContent = pct+'%';
+  renderStats(); persistData(); toast('Прогресс: '+pct+'%');
+}
+function toggleSubstep(gid, idx) {
+  const g = goals.find(x=>x.id===gid); if (!g) return;
+  g.substeps[idx].done = !g.substeps[idx].done;
+  // auto-update progress from substeps
+  if (g.substeps.length) {
+    g.progress = Math.round(g.substeps.filter(s=>s.done).length / g.substeps.length * 100);
+  }
+  renderGoals(); renderStats(); persistData();
+}
+function toggleHabitDot(gid, key) {
+  const g = goals.find(x=>x.id===gid); if (!g) return;
+  if (!g.habit_log) g.habit_log = {};
+  const cur = g.habit_log[key];
+  g.habit_log[key] = cur === 'done' ? 'miss' : cur === 'miss' ? null : 'done';
+  if (!g.habit_log[key]) delete g.habit_log[key];
+  renderGoals(); persistData();
+}
+
+// ── DRAG MOUSE ──
+function onDragStart(e) { dragSrc = this; this.classList.add('dragging'); e.dataTransfer.effectAllowed='move'; }
+function onDragOver(e) { e.preventDefault(); document.querySelectorAll('.goal-card').forEach(c=>c.classList.remove('drag-over')); if(this!==dragSrc) this.classList.add('drag-over'); }
+function onDragEnd() { this.classList.remove('dragging'); document.querySelectorAll('.goal-card').forEach(c=>c.classList.remove('drag-over')); }
+function onDrop(e) { e.preventDefault(); if(this===dragSrc) return; reorder(parseInt(dragSrc.dataset.id),parseInt(this.dataset.id)); }
+
+// ── DRAG TOUCH ──
+function startTouch(e, card) {
+  e.preventDefault();
+  const t = e.touches[0];
+  const r = card.getBoundingClientRect();
+  touchOffX = t.clientX-r.left; touchOffY = t.clientY-r.top;
+  touchDragEl = card;
+  touchClone = card.cloneNode(true);
+  touchClone.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;opacity:.8;pointer-events:none;z-index:999;transform:scale(1.03);transition:none;`;
+  document.body.appendChild(touchClone);
+  card.classList.add('dragging');
+  document.addEventListener('touchmove', onTouchMove, {passive:false});
+  document.addEventListener('touchend', onTouchEnd);
+}
+function onTouchMove(e) {
+  e.preventDefault();
+  if (!touchClone) return;
+  const t = e.touches[0];
+  touchClone.style.left = (t.clientX-touchOffX)+'px';
+  touchClone.style.top  = (t.clientY-touchOffY)+'px';
+  touchClone.style.display='none';
+  const el = document.elementFromPoint(t.clientX, t.clientY);
+  touchClone.style.display='';
+  const tgt = el ? el.closest('.goal-card') : null;
+  document.querySelectorAll('.goal-card').forEach(c=>c.classList.remove('drag-over'));
+  if (tgt && tgt!==touchDragEl) tgt.classList.add('drag-over');
+}
+function onTouchEnd(e) {
+  document.removeEventListener('touchmove', onTouchMove);
+  document.removeEventListener('touchend', onTouchEnd);
+  if (touchClone) { touchClone.remove(); touchClone=null; }
+  if (touchDragEl) touchDragEl.classList.remove('dragging');
+  const t = e.changedTouches[0];
+  const el = document.elementFromPoint(t.clientX, t.clientY);
+  const tgt = el ? el.closest('.goal-card') : null;
+  document.querySelectorAll('.goal-card').forEach(c=>c.classList.remove('drag-over'));
+  if (tgt && tgt!==touchDragEl) reorder(parseInt(touchDragEl.dataset.id), parseInt(tgt.dataset.id));
+  touchDragEl=null;
+}
+function reorder(sid, tid) {
+  const si=goals.findIndex(g=>g.id===sid), ti=goals.findIndex(g=>g.id===tid);
+  if(si<0||ti<0) return;
+  const [m]=goals.splice(si,1); goals.splice(ti,0,m);
+  renderGoals(); persistData(); toast('Порядок изменён');
+}
+
+// ── GOAL MODAL ──
+function openGoalModal() {
+  editingId=null;
+  document.getElementById('gm-title').textContent='Новая цель';
+  document.getElementById('gm-name').value='';
+  document.getElementById('gm-notes').value='';
+  document.getElementById('gm-deadline').value='';
+  document.getElementById('gm-del').style.display='none';
+  document.getElementById('gm-save').textContent='Добавить';
+  pickP(1); mTagMoney=false; mTagDone=false; mTagHabit=false; pickFreq('daily');
+  updateTagBtns(); editSubsteps=[]; renderModalSubsteps();
+  showHabitSection();
+  document.getElementById('goal-overlay').classList.add('on');
+  setTimeout(()=>document.getElementById('gm-name').focus(),300);
+}
+function openEditGoal(id) {
+  const g = goals.find(x=>x.id===id); if(!g) return;
+  editingId=id;
+  document.getElementById('gm-title').textContent='Редактировать';
+  document.getElementById('gm-name').value=g.title;
+  document.getElementById('gm-notes').value=g.notes||'';
+  document.getElementById('gm-deadline').value=g.deadline||'';
+  document.getElementById('gm-del').style.display='block';
+  document.getElementById('gm-save').textContent='Сохранить';
+  pickP(g.p);
+  mTagMoney=(g.tags||[]).includes('money');
+  mTagDone=(g.tags||[]).includes('done');
+  mTagHabit=!!g.habit;
+  pickFreq(g.freq||'daily');
+  updateTagBtns(); showHabitSection();
+  editSubsteps = (g.substeps||[]).map(s=>({...s}));
+  renderModalSubsteps();
+  document.getElementById('goal-overlay').classList.add('on');
+}
+function closeGoalModal(e) {
+  if (e && e.target!==document.getElementById('goal-overlay')) return;
+  document.getElementById('goal-overlay').classList.remove('on');
+}
+function saveGoal() {
+  const name = document.getElementById('gm-name').value.trim();
+  if (!name) { toast('Введи название'); return; }
+  const tags=[];
+  if(mTagMoney) tags.push('money');
+  if(mTagDone)  tags.push('done');
+  const g = {
+    title: name,
+    notes: document.getElementById('gm-notes').value.trim(),
+    p: selP,
+    deadline: document.getElementById('gm-deadline').value || null,
+    tags, habit: mTagHabit,
+    freq: mTagHabit ? selFreq : null,
+    substeps: editSubsteps,
+  };
+  if (editingId) {
+    const idx = goals.findIndex(x=>x.id===editingId);
+    goals[idx] = {...goals[idx], ...g};
+    toast('Сохранено ✓');
+  } else {
+    goals.push({...g, id:Date.now(), progress:0, habit_log:{}});
+    toast('Цель добавлена ✓');
+  }
+  document.getElementById('goal-overlay').classList.remove('on');
+  render(); persistData();
+}
+function deleteGoal() {
+  goals = goals.filter(g=>g.id!==editingId);
+  document.getElementById('goal-overlay').classList.remove('on');
+  render(); persistData(); toast('Цель удалена');
+}
+function pickP(p) {
+  selP=p;
+  document.querySelectorAll('.pbtn').forEach(b=>b.classList.toggle('on',parseInt(b.dataset.p)===p));
+}
+function toggleMTag(t) {
+  if(t==='money') mTagMoney=!mTagMoney;
+  if(t==='done')  mTagDone=!mTagDone;
+  if(t==='habit') { mTagHabit=!mTagHabit; showHabitSection(); }
+  updateTagBtns();
+}
+function updateTagBtns() {
+  document.getElementById('tm-money').classList.toggle('on',mTagMoney);
+  document.getElementById('tm-done').classList.toggle('on',mTagDone);
+  document.getElementById('tm-habit').classList.toggle('on',mTagHabit);
+}
+function showHabitSection() {
+  document.getElementById('habit-section').style.display = mTagHabit ? '' : 'none';
+}
+function pickFreq(f) {
+  selFreq=f;
+  document.querySelectorAll('.peridbtn').forEach(b=>b.classList.toggle('on',b.dataset.freq===f));
+}
+
+// substeps modal
+function renderModalSubsteps() {
+  const list = document.getElementById('gm-substep-list');
+  list.innerHTML = editSubsteps.map((s,i) =>
+    `<div class="substep-edit-item">
+      <span class="substep-edit-text">${esc(s.t)}</span>
+      <button class="substep-del" onclick="removeSubstep(${i})">✕</button>
+    </div>`
+  ).join('');
+}
+function addSubstepFromInput() {
+  const inp = document.getElementById('gm-substep-input');
+  const v = inp.value.trim(); if(!v) return;
+  editSubsteps.push({t:v,done:false});
+  inp.value=''; renderModalSubsteps();
+}
+function removeSubstep(i) { editSubsteps.splice(i,1); renderModalSubsteps(); }
+
+// ── ANTHEM ──
+function openAnthemModal() {
+  document.getElementById('anthem-input').value = anthem;
+  document.getElementById('anthem-overlay').classList.add('on');
+  setTimeout(()=>document.getElementById('anthem-input').focus(),300);
+}
+function closeAnthemModal(e) {
+  if (e && e.target!==document.getElementById('anthem-overlay')) return;
+  document.getElementById('anthem-overlay').classList.remove('on');
+}
+function saveAnthem() {
+  anthem = document.getElementById('anthem-input').value.trim();
+  document.getElementById('anthem-overlay').classList.remove('on');
+  renderAnthem(); persistData(); toast('Гимн сохранён ✓');
+}
+
+// ── VISION ──
+function openVisionModal() {
+  document.getElementById('vi-url').value='';
+  document.getElementById('vi-label').value='';
+  document.getElementById('vi-preview').style.display='none';
+  document.getElementById('vision-overlay').classList.add('on');
+}
+function closeVisionModal(e) {
+  if (e && e.target!==document.getElementById('vision-overlay')) return;
+  document.getElementById('vision-overlay').classList.remove('on');
+}
+function previewVision() {
+  const url = document.getElementById('vi-url').value.trim();
+  const img = document.getElementById('vi-preview');
+  if (url) { img.src=url; img.style.display='block'; }
+  else img.style.display='none';
+}
+function saveVisionCard() {
+  const url = document.getElementById('vi-url').value.trim();
+  if (!url) { toast('Введи ссылку на изображение'); return; }
+  visionCards.push({url, label: document.getElementById('vi-label').value.trim()});
+  document.getElementById('vision-overlay').classList.remove('on');
+  renderVision(); persistData(); toast('Образ добавлен ✓');
+}
+function deleteVisionCard(i) {
+  visionCards.splice(i,1); renderVision(); persistData();
+}
+
+// ── USER MENU ──
+function showUserMenu() { document.getElementById('user-overlay').classList.add('on'); }
+function closeUserMenu(e) {
+  if (e && e.target!==document.getElementById('user-overlay')) return;
+  document.getElementById('user-overlay').classList.remove('on');
+}
+
+// ── TABS ──
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
+  document.getElementById('v-'+name).classList.add('on');
+  btn.classList.add('on');
+  document.querySelector('.scroll').scrollTop=0;
+}
+
+// ── TOAST ──
+function toast(msg) {
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('on');
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('on'),2200);
+}
+
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+</script>
+</body>
+</html>
